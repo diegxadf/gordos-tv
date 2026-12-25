@@ -70,6 +70,12 @@ button:focus{outline:0}
 .mini #msg{left:46rem;top:19rem;padding:0 2rem}
 .mini #msg span{font-size:1.4rem}
 .mini #mute{left:49rem;top:8.4rem}
+/* desenfoque gaussiano del video detras del menu, la lista y los avisos. Si el televisor no lo tiene, quedan los fondos de arriba.
+   Para quitarlo, borra este bloque; para mas o menos desenfoque, cambia 1.2rem */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+.mini .nav,.mini .home,.panel,#msg span{background:rgba(8,8,8,.7);-webkit-backdrop-filter:blur(1.2rem);backdrop-filter:blur(1.2rem)}
+.mini .head small,.panel .head small,.panel .r em,.panel .arrow{color:#e2e2e2}
+}
 /* pantallas de peliculas */
 .page{position:absolute;left:0;right:0;top:0;bottom:0;padding:2.4rem 4rem 4rem;overflow-y:auto;background:#080808;scrollbar-width:none}
 .page::-webkit-scrollbar,.row::-webkit-scrollbar{display:none}
