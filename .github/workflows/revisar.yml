@@ -1,0 +1,70 @@
+# Cada dia revisa los canales, guarda datos/lista.json y publica la app en GitHub Pages.
+# Al subir un cambio a main solo se publica, sin revisar.
+name: Revisar canales y publicar
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: Guardar aunque funcionen menos de la mitad que antes
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Probar el programa de revision
+        run: python3 -m unittest discover herramientas
+
+      - name: Revisar canales
+        if: github.event_name != 'push'
+        env:
+          DUENO: ${{ github.repository_owner }}
+          FORZAR: ${{ inputs.forzar && '--forzar' || '' }}
+        run: python3 herramientas/revisar.py --origen "https://${DUENO,,}.github.io" $FORZAR
+
+      - name: Guardar la lista
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/lista.json datos/estado.json
+          git diff --cached --quiet || git commit -m "Revision diaria de canales"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Reunir solo los archivos de la app
+        run: |
+          mkdir -p _site/datos
+          cp index.html app.js estilos.css _site/
+          cp -r lib _site/
+          cp datos/*.js datos/lista.json _site/datos/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: pagina
+        uses: actions/deploy-pages@v5
